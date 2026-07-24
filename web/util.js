@@ -549,7 +549,12 @@ function initDefaults() {
   setHighlightPin1(highlightpin1);
   document.forms.highlightpin1.highlightpin1.value = highlightpin1;
 
-  settings.markWhenChecked = readStorage("markWhenChecked") || "";
+  settings.markWhenChecked = readStorage("markWhenChecked");
+  if (settings.markWhenChecked === null) {
+    // Nothing stored yet: mark by the last checkbox ("Placed"), so ticking is
+    // visible out of the box. An explicit "None" is stored as "" and kept.
+    settings.markWhenChecked = settings.checkboxes[settings.checkboxes.length - 1] || "";
+  }
   populateMarkWhenCheckedOptions();
 
   function initBooleanSetting(storageString, def, elementId, func) {
