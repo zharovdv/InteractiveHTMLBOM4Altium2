@@ -1,5 +1,7 @@
 :root {
-  --pcb-edge-color: black;
+  --pcb-edge-color: #1a1a1a;
+  --pcb-fill-color: #e9efe4;
+  --dnp-cross-color: #d02020;
   --pad-color: #878787;
   --pad-hole-color: #CCCCCC;
   --pad-color-highlight: #D04040;
@@ -30,6 +32,8 @@ body {
 
 .dark.topmostdiv {
   --pcb-edge-color: #eee;
+  --pcb-fill-color: #2f3d36;
+  --dnp-cross-color: #ff5555;
   --pad-color: #808080;
   --pin1-outline-color: #ffa800;
   --pin1-outline-color-highlight: #ccff00;
@@ -790,6 +794,17 @@ mark.highlight {
   font-size: 0.8em;
   text-align: center;
   display: block;
+}
+
+.altibom-credit {
+  font-size: 8pt;
+  color: #888;
+  padding: 0 3px 2px 6px;
+  white-space: nowrap;
+}
+
+.altibom-credit-menu {
+  font-weight: bold;
 }
 
 a {

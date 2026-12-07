@@ -108,6 +108,8 @@ function fromaltium(_data_, _config_, _altiumconfig_) {
     result.drawings = _data_.pcbdata.drawings;
     result.edges = _data_.pcbdata.edges;
     result.edges_bbox = _data_.pcbdata.edges_bbox;
+    // Filled board shape (outline + cutouts), may be missing in older output
+    result.board_shape = _data_.pcbdata.board_shape;
     result.font_data = _data_.pcbdata.font_data;
     result.footprints = _data_.pcbdata.footprints;
     result.metadata = _data_.pcbdata.metadata;

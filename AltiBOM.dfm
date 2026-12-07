@@ -101,6 +101,14 @@ object MainFrm: TMainFrm
       TabOrder = 1
       OnClick = CancelBtnClick
     end
+    object OpenOutputChk: TCheckBox
+      Left = 16
+      Top = 12
+      Width = 180
+      Height = 17
+      Caption = 'Open output when done'
+      TabOrder = 2
+    end
   end
   object DarkModeChk: TCheckBox
     Left = 16

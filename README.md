@@ -58,8 +58,15 @@ The notepad button in the top bar opens a window for general notes about the who
 Notes are saved in the browser (like the checkboxes). They are included in the settings Export/Import, and can be saved as a text file with **Export** in the notes window or the save menu.
 
 ### Not mounted (DNP) components
-Components that are set to *Not Fitted* in the selected variant are no longer left out of the HTML/JS output. They are listed in a separate **Not mounted (DNP)** section at the bottom of the BOM, so they can still be found on the board if they need to be mounted. Turn on *DNP outlined* in the settings to mark them on the board drawing.
+Components that are set to *Not Fitted* in the selected variant are no longer left out of the HTML/JS output. They are listed in a separate **Not mounted (DNP)** section at the bottom of the BOM, so they can still be found on the board if they need to be mounted. On the board drawing they are faded and crossed out.
+When run from the GUI, the message at the end shows which variant was used and how many not fitted parts were found. The variant is the one selected in the Projects panel.
 The generic JSON output still leaves them out.
+
+### Open output when done
+Tick *Open output when done* in the dialog to open the generated file (in your browser for HTML) as soon as it is saved.
+
+### Board outline and cutouts
+The board drawing uses the board shape and *Board Cutout* regions, drawn as a filled board with the cutouts as holes.
 
 ## Customization
 This plugin extends the original [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom), focusing specifically on data extraction from Altium Designer. Any customization of the UI/UX of the generated document is outside the scope of this work. That said, I do my best to address questions as they arise, but before posting, please review the relevant documentation [here](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Customization) and [here](https://github.com/openscopeproject/InteractiveHtmlBom/issues/405).

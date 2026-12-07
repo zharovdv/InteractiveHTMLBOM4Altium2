@@ -365,8 +365,54 @@ function drawEdgeCuts(canvas, scalefactor) {
   var ctx = canvas.getContext("2d");
   var edgecolor = getComputedStyle(topmostdiv).getPropertyValue('--pcb-edge-color');
   for (var edge of pcbdata.edges) {
-    drawDrawing(ctx, scalefactor, edge, edgecolor);
+    // Keep the board outline clearly visible at any zoom level
+    drawDrawing(ctx, scalefactor, Object.assign({}, edge, {
+      width: Math.max(edge.width || 0, 2.5 / scalefactor)
+    }), edgecolor);
   }
+}
+
+function drawBoardShape(canvas) {
+  var shape = pcbdata.board_shape;
+  if (!shape || !shape.outline || shape.outline.length < 3) return;
+  var ctx = canvas.getContext("2d");
+  var path = new Path2D();
+  var addContour = (points) => {
+    if (points.length < 3) return;
+    path.moveTo(...points[0]);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(...points[i]);
+    }
+    path.closePath();
+  };
+  addContour(shape.outline);
+  for (var cutout of (shape.cutouts || [])) {
+    addContour(cutout);
+  }
+  ctx.save();
+  ctx.fillStyle = getComputedStyle(topmostdiv).getPropertyValue('--pcb-fill-color');
+  // Cutouts become holes in the filled board
+  ctx.fill(path, "evenodd");
+  ctx.restore();
+}
+
+function drawDnpCross(ctx, footprint, scalefactor) {
+  // Cross over the footprint, like Altium shows not fitted parts
+  ctx.save();
+  ctx.translate(...footprint.bbox.pos);
+  ctx.rotate(deg2rad(-footprint.bbox.angle));
+  ctx.translate(...footprint.bbox.relpos);
+  var [w, h] = footprint.bbox.size;
+  ctx.strokeStyle = getComputedStyle(topmostdiv).getPropertyValue('--dnp-cross-color');
+  ctx.lineWidth = 2 / scalefactor;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, h);
+  ctx.moveTo(w, 0);
+  ctx.lineTo(0, h);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawFootprints(canvas, layer, scalefactor, highlight) {
@@ -398,7 +444,19 @@ function drawFootprints(canvas, layer, scalefactor, highlight) {
       }
     }
     if( h || d || !highlight) {
-      drawFootprint(ctx, layer, scalefactor, mod, colors, highlight, outline);
+      var dnp = pcbdata.bom.skipped.includes(i);
+      if (dnp && !highlight) {
+        // Not mounted parts are drawn faded and crossed out
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        drawFootprint(ctx, layer, scalefactor, mod, colors, highlight, outline);
+        ctx.restore();
+        if (mod.layer == layer) {
+          drawDnpCross(ctx, mod, scalefactor);
+        }
+      } else {
+        drawFootprint(ctx, layer, scalefactor, mod, colors, highlight, outline);
+      }
     }
   }
 }
@@ -557,6 +615,7 @@ function drawBackground(canvasdict, clear = true) {
     clearCanvas(canvasdict.silk);
   }
 
+  drawBoardShape(canvasdict.bg);
   drawNets(canvasdict.bg, canvasdict.layer, false);
   drawFootprints(canvasdict.bg, canvasdict.layer,
     canvasdict.transform.s * canvasdict.transform.zoom, false);
