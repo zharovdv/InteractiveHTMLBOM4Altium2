@@ -321,6 +321,14 @@ function entryMatches(entry) {
       }
     }
   }
+  // check assembly notes
+  if (!settings.hiddenColumns.includes(NOTES_COLUMN)) {
+    for (var ref of entry) {
+      if (getComponentNote(ref[0]).toLowerCase().indexOf(filter) >= 0) {
+        return true;
+      }
+    }
+  }
   // check fields
   for (var i in config.fields) {
     var f = config.fields[i];
@@ -362,20 +370,26 @@ function highlightFilter(s) {
   return r;
 }
 
-function getBomListByLayer(layer) {
+function getBomListByLayer(layer, dnp = false) {
+  var src = pcbdata.bom;
+  if (dnp) {
+    // Not mounted (DNP) components are kept in their own groups
+    src = pcbdata.bom.dnp;
+    if (!src) return [];
+  }
   switch (layer) {
-    case 'F': return pcbdata.bom.F.slice();
-    case 'B': return pcbdata.bom.B.slice();
-    case 'FB': return pcbdata.bom.both.slice();
+    case 'F': return src.F.slice();
+    case 'B': return src.B.slice();
+    case 'FB': return src.both.slice();
   }
   return [];
 }
 
-function getSelectedBomList() {
+function getSelectedBomList(dnp = false) {
   if (settings.bommode == "netlist") {
-    return pcbdata.nets.slice();
+    return dnp ? [] : pcbdata.nets.slice();
   }
-  var out = getBomListByLayer(settings.canvaslayout);
+  var out = getBomListByLayer(settings.canvaslayout, dnp);
 
   if (settings.bommode == "ungrouped") {
     // expand bom table
@@ -404,15 +418,21 @@ function checkboxSetUnsetAllHandler(checkboxname) {
     var allset = true;
     var checkbox;
     var row;
-    for (row of bombody.childNodes) {
-      checkbox = row.childNodes[checkboxnum + 1].childNodes[0];
+    // Skip section headers and not mounted (DNP) rows
+    var rows = Array.from(bombody.childNodes).filter(
+      r => !r.classList.contains("bom-section") && !r.classList.contains("dnp"));
+    var colOffset = settings.columnOrder
+      .filter(e => !settings.hiddenColumns.includes(e))
+      .indexOf("checkboxes");
+    for (row of rows) {
+      checkbox = row.childNodes[checkboxnum + 1 + colOffset].childNodes[0];
       if (!checkbox.checked || checkbox.indeterminate) {
         allset = false;
         break;
       }
     }
-    for (row of bombody.childNodes) {
-      checkbox = row.childNodes[checkboxnum + 1].childNodes[0];
+    for (row of rows) {
+      checkbox = row.childNodes[checkboxnum + 1 + colOffset].childNodes[0];
       checkbox.checked = !allset;
       checkbox.indeterminate = false;
       checkbox.onchange();
@@ -623,6 +643,15 @@ function populateBomHeader(placeHolderColumn = null, placeHolderElements = null)
         tr.appendChild(createColumnHeader("Quantity", "quantity", (a, b) => {
           return a.length - b.length;
         }));
+      } else if (column === NOTES_COLUMN) {
+        tr.appendChild(createColumnHeader(NOTES_COLUMN, "bom-notes", (a, b) => {
+          // Rows with notes first, then alphabetically
+          var na = getGroupNoteText(a), nb = getGroupNoteText(b);
+          if (na == nb) return 0;
+          if (!na) return 1;
+          if (!nb) return -1;
+          return na > nb ? 1 : -1;
+        }));
       } else {
         // Other fields
         var i = config.fields.indexOf(column);
@@ -634,6 +663,67 @@ function populateBomHeader(placeHolderColumn = null, placeHolderElements = null)
     });
   }
   bomhead.appendChild(tr);
+}
+
+function createNotesCell(references) {
+  var td = document.createElement("TD");
+  td.classList.add("bom-notes");
+  var textarea = document.createElement("textarea");
+  textarea.classList.add("bom-note");
+  textarea.rows = 1;
+  textarea.spellcheck = true;
+  var refs = references.map(r => r[0]);
+  var notes = refs.map(r => getComponentNote(r));
+  var mixed = notes.some(n => n != notes[0]);
+  if (mixed) {
+    // Grouped row whose parts have different notes
+    textarea.value = "";
+    textarea.placeholder = "Different notes per part (hover to see, ungroup to edit)";
+    textarea.title = refs.map((r, i) => notes[i] ? `${r}: ${notes[i]}` : null)
+      .filter(e => e).join("\n");
+    textarea.classList.add("mixed");
+  } else {
+    textarea.value = notes[0] || "";
+    textarea.placeholder = "Add note...";
+  }
+  textarea.oninput = () => {
+    if (textarea.classList.contains("mixed")) {
+      if (!confirm("The parts in this row have different notes.\n\n" +
+        "Press OK to replace them all with the same note.")) {
+        textarea.value = "";
+        textarea.blur();
+        return;
+      }
+      textarea.classList.remove("mixed");
+      textarea.title = "";
+    }
+    for (var ref of refs) {
+      setComponentNote(ref, textarea.value);
+    }
+    autoSizeTextarea(textarea);
+  };
+  textarea.onkeydown = (e) => {
+    if (e.key == "Escape") textarea.blur();
+  };
+  td.appendChild(textarea);
+  // Size once the textarea is in the document
+  setTimeout(() => autoSizeTextarea(textarea), 0);
+  return td;
+}
+
+function autoSizeTextarea(textarea) {
+  textarea.style.height = "auto";
+  textarea.style.height = textarea.scrollHeight + "px";
+}
+
+function createBomSectionRow(text, columnCount) {
+  var tr = document.createElement("TR");
+  tr.classList.add("bom-section");
+  var td = document.createElement("TD");
+  td.colSpan = columnCount;
+  td.textContent = text;
+  tr.appendChild(td);
+  return tr;
 }
 
 function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
@@ -648,23 +738,27 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
   var first = true;
   var style = getComputedStyle(topmostdiv);
   var defaultNetColor = style.getPropertyValue('--track-color').trim();
+  var rownum = 0;
 
-  bomtable = getSelectedBomList();
-
-  if (bomSortFunction) {
-    bomtable = bomtable.sort(bomSortFunction);
-  }
-  for (var i in bomtable) {
-    var bomentry = bomtable[i];
+  function renderEntry(bomentry, isDnp) {
     if (filter && !entryMatches(bomentry)) {
-      continue;
+      return;
     }
     var references = null;
     var netname = null;
     var tr = document.createElement("TR");
     var td = document.createElement("TD");
-    var rownum = +i + 1;
+    if (settings.bommode != "netlist" && reflookup) {
+      if (findRefInEntry(bomentry).length == 0) {
+        return;
+      }
+    }
+    rownum++;
     tr.id = "bomrow" + rownum;
+    if (isDnp) {
+      tr.classList.add("dnp");
+      tr.title = "Not mounted (DNP)";
+    }
     td.textContent = rownum;
     tr.appendChild(td);
     if (settings.bommode == "netlist") {
@@ -686,9 +780,6 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
     } else {
       if (reflookup) {
         references = findRefInEntry(bomentry);
-        if (references.length == 0) {
-          continue;
-        }
       } else {
         references = bomentry;
       }
@@ -699,7 +790,7 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
           var n = 1;
           if (column === "checkboxes")
             n = settings.checkboxes.length;
-          for (i = 0; i < n; i++) {
+          for (var i = 0; i < n; i++) {
             td = placeHolderElements.shift();
             tr.appendChild(td);
           }
@@ -728,6 +819,8 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
           td = document.createElement("TD");
           td.textContent = references.length;
           tr.appendChild(td);
+        } else if (column === NOTES_COLUMN) {
+          tr.appendChild(createNotesCell(references));
         } else {
           // All the other fields
           var field_index = config.fields.indexOf(column)
@@ -774,6 +867,34 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
       first = false;
     }
   }
+
+  bomtable = getSelectedBomList();
+  var dnptable = getSelectedBomList(true);
+
+  if (bomSortFunction) {
+    bomtable = bomtable.sort(bomSortFunction);
+    dnptable = dnptable.sort(bomSortFunction);
+  }
+  for (var bomentry of bomtable) {
+    renderEntry(bomentry, false);
+  }
+
+  // Not mounted (DNP) components, in their own section at the bottom
+  if (dnptable.length > 0) {
+    var sectionRow = createBomSectionRow(
+      "Not mounted (DNP) – do not place unless the variant changes",
+      bomhead.firstChild ? bomhead.firstChild.childNodes.length : 1);
+    bom.appendChild(sectionRow);
+    var rowsBefore = bom.childNodes.length;
+    for (var bomentry of dnptable) {
+      renderEntry(bomentry, true);
+    }
+    if (bom.childNodes.length == rowsBefore) {
+      // Everything was filtered out
+      bom.removeChild(sectionRow);
+    }
+  }
+
   EventHandler.emitEvent(
     IBOM_EVENT_TYPES.BOM_BODY_CHANGE_EVENT, {
     filter: filter,
@@ -1199,6 +1320,10 @@ function constrain(number, min, max) {
 }
 
 document.onkeydown = function (e) {
+  if (document.activeElement && document.activeElement.tagName == "TEXTAREA") {
+    // Typing an assembly note: leave the keys to the textarea
+    return;
+  }
   switch (e.key) {
     case "n":
       if (document.activeElement.type == "text") {
@@ -1315,6 +1440,7 @@ window.onload = function (e) {
   if (!("nets" in pcbdata)) {
     hideNetlistButton();
   }
+  initNotes();
   initDone = true;
   setBomCheckboxes(document.getElementById("bomCheckboxes").value);
   // Triggers render

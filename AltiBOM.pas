@@ -512,6 +512,39 @@ begin
   end;
 end;
 
+{
+  ComponentIsNotFittedInCurrentVariant returns True for components that the
+  current project variant marks as "Not Fitted" (DNP). Such components are
+  still exported to the HTML/JS output, flagged as DNP, so that they can be
+  listed in a separate "not mounted" group of the BOM.
+  Components that belong to another variant are never reported here.
+}
+Function ComponentIsNotFittedInCurrentVariant(ComponentId, Designator: TString;
+  _ProjectVariant: IProjectVariant): Boolean;
+var
+  ComponentVariation: IComponentVariation;
+begin
+  Result := False;
+  if _ProjectVariant = nil then
+    Exit;
+
+  ComponentVariation := _ProjectVariant.DM_FindComponentVariationByDesignator
+    (Designator);
+  if ComponentVariation = nil then
+    Exit;
+
+  if ComponentVariation.DM_VariationKind <> eVariation_NotFitted then
+    Exit;
+
+  // Skip components that are part of another variant
+  if (pos('@', ComponentId) <> 0) and
+    (ComponentId <> ComponentVariation.DM_UniqueId + '@' +
+    _ProjectVariant.DM_Description) then
+    Exit;
+
+  Result := True;
+end;
+
 function GetComponentParameters(comp: IPCB_Component): TStringList;
 var
   stateText: string;
@@ -734,7 +767,8 @@ begin
 end;
 
 function ParseComponentGeneric(Board: IPCB_Board; Component: TObject;
-  SelectedFields, SelectedGroupParameters: TStringList; NoBOM: Boolean): String;
+  SelectedFields, SelectedGroupParameters: TStringList; NoBOM: Boolean;
+  DNP: Boolean): String;
 var
   PnPout: TStringList;
   Iterator: IPCB_BoardIterator;
@@ -793,6 +827,9 @@ begin
 
   PnPout.Add('{');
   PnPout.Add('"attr":' + JSONStrToStr('') + ',');
+  // Only written for DNP components, keeps the generic JSON output unchanged
+  if DNP then
+    PnPout.Add('"dnp":' + JSONBoolToStr(True) + ',');
   PnPout.Add('"footprint":' + JSONStrToStr(Component.Pattern) + ',');
   PnPout.Add('"layer":' + JSONStrToStr(Layer) + ',');
   PnPout.Add('"ref":' + JSONStrToStr(Component.SourceDesignator) + ',');
@@ -1529,7 +1566,12 @@ begin
   end;
 end;
 
-function PickAndPlaceOutputGeneric(Dummy: Boolean): String;
+{
+  IncludeDNP: when True, components that are "Not Fitted" in the current
+  variant are exported too (flagged with "dnp": true). Used for the HTML and
+  JS outputs; the generic JSON output keeps leaving them out.
+}
+function PickAndPlaceOutputGeneric(IncludeDNP: Boolean): String;
 var
   Board: IPCB_Board; // document board object
   Component: IPCB_Component; // component object
@@ -1551,6 +1593,7 @@ var
   Width, Height: String;
   CurrParm: IParameter;
   NoBOM: Boolean;
+  IsDNP: Boolean;
   ccc: IComponent;
   Edges: String;
 
@@ -1649,8 +1692,14 @@ Begin
       end;
     end;
 
+    // Components that are not fitted in the current variant (DNP)
+    IsDNP := False;
+    if IncludeDNP then
+      IsDNP := ComponentIsNotFittedInCurrentVariant(Component.SourceUniqueId,
+        Component.SourceDesignator, ProjectVariant);
+
     // Print Pick&Place data of SMD components to file
-    if ComponentIsFittedInCurrentVariant(Component.SourceUniqueId,
+    if IsDNP or ComponentIsFittedInCurrentVariant(Component.SourceUniqueId,
       Component.SourceDesignator, ProjectVariant) then
       if (LayerFilterIndex = 0) or
         ((LayerFilterCb = 1) and (Component.Layer = eTopLayer)) or
@@ -1664,7 +1713,7 @@ Begin
         end;
 
         Components := Components + ParseComponentGeneric(Board, Component,
-          SelectedFields, SelectedGroupParameters, NoBOM);
+          SelectedFields, SelectedGroupParameters, NoBOM, IsDNP);
         Footprints := Footprints + ParseFootprintGeneric(Board,
           Component, NoBOM);
 

@@ -50,6 +50,17 @@ Set output format for generated file.
 2. JS - js file for my own needs
 3. JSON Generic - json file complies to the [schema](https://github.com/openscopeproject/InteractiveHtmlBom/tree/master/InteractiveHtmlBom/ecad/schema), that is needed to generate the [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom). See project wiki for [installation](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Installation) and [usage](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Usage) instructions.
 
+### Assembly notes
+The generated HTML page has a **Notes** column in the BOM table. Click a cell and type a note for that part while assembling, e.g. "fix silk on this" or "pads should be bigger".
+In grouped mode a note is applied to every part in the row; switch to ungrouped mode to give parts in the same group different notes.
+The notepad button in the top bar opens a window for general notes about the whole board.
+
+Notes are saved in the browser (like the checkboxes). They are included in the settings Export/Import, and can be saved as a text file with **Export** in the notes window or the save menu.
+
+### Not mounted (DNP) components
+Components that are set to *Not Fitted* in the selected variant are no longer left out of the HTML/JS output. They are listed in a separate **Not mounted (DNP)** section at the bottom of the BOM, so they can still be found on the board if they need to be mounted. Turn on *DNP outlined* in the settings to mark them on the board drawing.
+The generic JSON output still leaves them out.
+
 ## Customization
 This plugin extends the original [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom), focusing specifically on data extraction from Altium Designer. Any customization of the UI/UX of the generated document is outside the scope of this work. That said, I do my best to address questions as they arise, but before posting, please review the relevant documentation [here](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Customization) and [here](https://github.com/openscopeproject/InteractiveHtmlBom/issues/405).
 

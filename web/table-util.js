@@ -196,7 +196,8 @@ function setBomHandlers() {
     var idxs = compoundHeaders.map(e => getBomTableHeaderIndex(e));
 
     // For each row in the BOM body...
-    var rows = bb.querySelectorAll("tr");
+    // Section headers (e.g. "Not mounted") span all columns, skip them
+    var rows = bb.querySelectorAll("tr:not(.bom-section)");
     rows.forEach(function(row) {
       // ..get the cells for the compound column
       const tds = row.querySelectorAll("td");

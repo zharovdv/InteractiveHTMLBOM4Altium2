@@ -45,7 +45,7 @@ function fromaltium(_data_, _config_, _altiumconfig_) {
     // _nets["No Net"] = "No Net";
 
     //TODO: NoBOM<>Skipped looks like it DNP
-    //bom.skipped.push(index);
+    // DNP components (item.dnp) are pushed to bom.skipped below.
 
     var group_fields = _altiumconfig_.group_fields;
     var show_fields = _config_.fields;
@@ -56,54 +56,49 @@ function fromaltium(_data_, _config_, _altiumconfig_) {
     bom.both = [];
     bom.fields = {};
     bom.skipped = [];
+    // Components that are not to be mounted (DNP) in the current variant.
+    // Grouped the same way as the fitted ones, but kept apart so the BOM
+    // table can list them in a separate section at the bottom.
+    bom.dnp = { F: [], B: [], both: [] };
 
     var index = 0;
 
-    var _B = {};
-    var _F = {};
-    var _both = {};
+    var fitted = { F: {}, B: {}, both: {} };
+    var dnp = { F: {}, B: {}, both: {} };
+
+    function addToGroup(groups, groupKey, item, index) {
+        if (!(groupKey in groups)) {
+            groups[groupKey] = [];
+        }
+        groups[groupKey].push([item.ref, index]);
+    }
 
     for (const key in _data_.components) {
         var item = _data_.components[key];
         var groupKey = JSON.stringify(getgroup(item, group_fields));
+        var target = item.dnp ? dnp : fitted;
 
-        if (item.layer == "F") {
-            if (!(groupKey in _F)) {
-                _F[groupKey] = [];
-            }
-            _F[groupKey].push([item.ref, index]);
+        if (item.layer == "F" || item.layer == "B") {
+            addToGroup(target[item.layer], groupKey, item, index);
         }
+        addToGroup(target.both, groupKey, item, index);
 
-        if (item.layer == "B") {
-            if (!(groupKey in _B)) {
-                _B[groupKey] = [];
-            }
-            _B[groupKey].push([item.ref, index]);
+        if (item.dnp) {
+            bom.skipped.push(index);
         }
-
-        if (!(groupKey in _both)) {
-            _both[groupKey] = [];
-        }
-        _both[groupKey].push([item.ref, index]);
 
         bom.fields[index] = getfield(item, show_fields);
 
         index++;
     }
 
-    for (const key in _F) {
-        var group = _F[key];
-        bom.F.push(group);
-    }
-
-    for (const key in _B) {
-        var group = _B[key];
-        bom.B.push(group);
-    }
-
-    for (const key in _both) {
-        var group = _both[key];
-        bom.both.push(group);
+    for (const layer of ["F", "B", "both"]) {
+        for (const key in fitted[layer]) {
+            bom[layer].push(fitted[layer][key]);
+        }
+        for (const key in dnp[layer]) {
+            bom.dnp[layer].push(dnp[layer][key]);
+        }
     }
 
     var result = {};

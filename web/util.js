@@ -86,6 +86,8 @@ function saveBomTable(output) {
           if (node.checked) {
             val += '✓';
           }
+        } else if (node.nodeName == "TEXTAREA") {
+          val += node.value;
         } else if ((node.nodeName == "MARK") || (node.nodeName == "A")) {
           val += node.firstChild.nodeValue;
         } else {
@@ -207,7 +209,7 @@ function initUtils() {
   if (config.fields.includes("Value")) {
     var index = config.fields.indexOf("Value");
     pcbdata.bom["parsedValues"] = {};
-    var allList = getBomListByLayer('FB').flat();
+    var allList = getBomListByLayer('FB').concat(getBomListByLayer('FB', true)).flat();
     for (var id in pcbdata.bom.fields) {
       var ref_key = allList.find(item => item[1] == Number(id)) || [];
       pcbdata.bom.parsedValues[id] = parseValue(pcbdata.bom.fields[id][index], ref_key[0] || '');
@@ -407,7 +409,8 @@ function loadSettings() {
 
 function resetSettings() {
   if (!confirm(
-    `This will reset all checkbox states and other settings.\n\n` +
+    `This will reset all checkbox states, assembly notes and other settings.\n\n` +
+    `Export the settings or the notes first if you want to keep them.\n\n` +
     `Press OK if you want to continue.`)) {
     return;
   }
@@ -434,6 +437,9 @@ function overwriteSettings(newSettings) {
     writeStorage("checkbox_" + checkbox, settings.checkboxStoredRefs[checkbox]);
   }
   writeStorage("markWhenChecked", settings.markWhenChecked);
+  // Settings files without notes (older exports) keep the current notes
+  saveComponentNotes();
+  setGlobalNotes(settings.globalNotes);
   padsVisible(settings.renderPads);
   document.getElementById("padsCheckbox").checked = settings.renderPads;
   fabricationVisible(settings.renderFabrication);
@@ -512,6 +518,8 @@ var settings = {
   columnOrder: [],
   hiddenColumns: [],
   netColors: {},
+  componentNotes: {},
+  globalNotes: "",
 }
 
 function initDefaults() {
@@ -581,7 +589,7 @@ function initDefaults() {
   initBooleanSetting("highlightRowOnClick", false, "highlightRowOnClickCheckbox", setHighlightRowOnClick);
   initBooleanSetting("darkmode", config.dark_mode, "darkmodeCheckbox", setDarkMode);
 
-  var fields = ["checkboxes", "References"].concat(config.fields).concat(["Quantity"]);
+  var fields = ["checkboxes", "References"].concat(config.fields).concat(["Quantity", NOTES_COLUMN]);
   var hcols = JSON.parse(readStorage("hiddenColumns"));
   if (hcols === null) {
     hcols = [];
@@ -609,6 +617,168 @@ function initDefaults() {
   initBooleanSetting("offsetBackRotation", config.offset_back_rotation, "offsetBackRotationCheckbox", setOffsetBackRotation);
 
   settings.netColors = JSON.parse(readStorage("netColors")) || {};
+
+  try {
+    settings.componentNotes = JSON.parse(readStorage("componentNotes")) || {};
+  } catch (e) {
+    settings.componentNotes = {};
+  }
+  settings.globalNotes = readStorage("globalNotes") || "";
+}
+
+/* Assembly notes */
+
+// Column name of the per component notes. Avoid clashing with a
+// component parameter that is already called "Notes".
+var NOTES_COLUMN = config.fields.includes("Notes") ? "Assembly notes" : "Notes";
+
+function getComponentNote(ref) {
+  return settings.componentNotes[ref] || "";
+}
+
+function saveComponentNotes() {
+  writeStorage("componentNotes", JSON.stringify(settings.componentNotes));
+}
+
+function setComponentNote(ref, text) {
+  if (text.trim()) {
+    settings.componentNotes[ref] = text;
+  } else {
+    delete settings.componentNotes[ref];
+  }
+  saveComponentNotes();
+}
+
+// Combined note text of a BOM row (used for sorting)
+function getGroupNoteText(entry) {
+  return [...new Set(entry.map(r => getComponentNote(r[0])).filter(n => n))].join("\n");
+}
+
+function setGlobalNotes(text) {
+  settings.globalNotes = text;
+  writeStorage("globalNotes", text);
+  var textarea = document.getElementById("globalNotesText");
+  if (textarea && textarea.value != text) {
+    textarea.value = text;
+  }
+  var btn = document.getElementById("notesbtn");
+  if (btn) {
+    btn.classList.toggle("has-notes", text.trim().length > 0);
+  }
+}
+
+function showGlobalNotes(show) {
+  var panel = document.getElementById("globalnotes");
+  if (show === undefined) {
+    show = panel.style.display == "none";
+  }
+  panel.style.display = show ? "flex" : "none";
+  writeStorage("globalNotesOpen", show);
+  if (show) {
+    document.getElementById("globalNotesText").focus();
+  }
+}
+
+function initNotes() {
+  setGlobalNotes(settings.globalNotes);
+  var panel = document.getElementById("globalnotes");
+  showGlobalNotes(readStorage("globalNotesOpen") == "true");
+  document.activeElement.blur();
+
+  // Let the panel be moved around by its title bar
+  var header = document.getElementById("globalnotes-header");
+  header.onmousedown = (e) => {
+    if (e.target.tagName == "BUTTON") return;
+    e.preventDefault();
+    var rect = panel.getBoundingClientRect();
+    var dx = e.clientX - rect.left;
+    var dy = e.clientY - rect.top;
+    var move = (ev) => {
+      var x = constrain(ev.clientX - dx, 0, window.innerWidth - 50);
+      var y = constrain(ev.clientY - dy, 0, window.innerHeight - 30);
+      panel.style.left = x + "px";
+      panel.style.top = y + "px";
+      panel.style.right = "auto";
+      panel.style.bottom = "auto";
+    };
+    var up = () => {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", up);
+    };
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+  };
+}
+
+function compareReferences(a, b) {
+  var re = /^([^0-9]*)([0-9]*)(.*)$/;
+  var ra = re.exec(a), rb = re.exec(b);
+  if (ra[1] != rb[1]) return ra[1] > rb[1] ? 1 : -1;
+  var na = parseInt(ra[2]), nb = parseInt(rb[2]);
+  if (na != nb && !isNaN(na) && !isNaN(nb)) return na - nb;
+  if (a != b) return a > b ? 1 : -1;
+  return 0;
+}
+
+function getNotesText() {
+  var lines = [];
+  var title = pcbdata.metadata.title || "Board";
+  if (pcbdata.metadata.revision) {
+    title += " rev " + pcbdata.metadata.revision;
+  }
+  lines.push("Assembly notes - " + title);
+  lines.push("Exported: " + new Date().toLocaleString());
+  lines.push("");
+  lines.push("General notes");
+  lines.push("-------------");
+  lines.push(settings.globalNotes.trim() || "(none)");
+  lines.push("");
+  lines.push("Component notes");
+  lines.push("---------------");
+
+  // Look up value and DNP state for each reference
+  var info = {};
+  var valueIndex = config.fields.indexOf("Value");
+  var collect = (list, dnp) => {
+    for (var group of list) {
+      for (var [ref, id] of group) {
+        info[ref] = {
+          value: valueIndex >= 0 ? pcbdata.bom.fields[id][valueIndex] : "",
+          dnp: dnp,
+        };
+      }
+    }
+  };
+  collect(getBomListByLayer('FB'), false);
+  collect(getBomListByLayer('FB', true), true);
+
+  var refs = Object.keys(settings.componentNotes)
+    .filter(r => settings.componentNotes[r].trim())
+    .sort(compareReferences);
+  if (refs.length == 0) {
+    lines.push("(none)");
+  }
+  for (var ref of refs) {
+    var label = ref;
+    var extra = [];
+    if (info[ref] && info[ref].value) extra.push(info[ref].value);
+    if (info[ref] && info[ref].dnp) extra.push("DNP");
+    if (extra.length) label += " (" + extra.join(", ") + ")";
+    var note = settings.componentNotes[ref].trim().split("\n").join("\n    ");
+    lines.push(label + ": " + note);
+  }
+  return lines.join("\n") + "\n";
+}
+
+function exportNotes() {
+  var blob = new Blob([getNotesText()], {
+    type: "text/plain"
+  });
+  var filename = pcbdata.metadata.title || "board";
+  if (pcbdata.metadata.revision) {
+    filename += `.${pcbdata.metadata.revision}`;
+  }
+  saveFile(`${filename}.notes.txt`, blob);
 }
 
 // Helper classes for user js callbacks.

@@ -286,7 +286,17 @@
               <button class="savebtn" onclick="saveBomTable('txt')">txt</button>
             </div>
           </div>
+          <div class="menu-label">
+            <span style="margin-left: 5px;">Assembly notes</span>
+            <div class="flexbox">
+              <button class="savebtn" onclick="exportNotes()">Export txt</button>
+            </div>
+          </div>
         </div>
+      </div>
+      <div class="hideonprint menu">
+        <button id="notesbtn" class="notesbtn" onclick="showGlobalNotes()"
+                title="General assembly notes"></button>
       </div>
     </div>
   </div>
@@ -332,6 +342,20 @@
           <canvas id="B_hl" style="position: absolute; left: 0; top: 0; z-index: 3;"></canvas>
         </div>
       </div>
+    </div>
+  </div>
+  <div id="globalnotes" class="globalnotes hideonprint" style="display: none">
+    <div id="globalnotes-header" class="globalnotes-header">
+      <span>General assembly notes</span>
+      <button class="savebtn" onclick="exportNotes()"
+              title="Save general and component notes as a text file">Export</button>
+      <button class="globalnotes-close" onclick="showGlobalNotes(false)" title="Close">&times;</button>
+    </div>
+    <textarea id="globalNotesText" class="globalnotes-text"
+              placeholder="Notes about the whole board: assembly order, issues found, things to change in the next revision..."
+              oninput="setGlobalNotes(this.value)"></textarea>
+    <div class="globalnotes-footer">
+      Saved in this browser. Per component notes are in the Notes column of the BOM.
     </div>
   </div>
 </div>
