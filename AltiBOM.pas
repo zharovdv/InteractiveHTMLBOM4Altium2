@@ -96,6 +96,17 @@ begin
   Result := BaseFullDir + '\' + FF;
 end;
 
+{
+  ReportOutputFile tells the user where the output was saved. Only when the
+  script is run from the GUI; OutJob shows its own result.
+}
+procedure ReportOutputFile(Filename: String);
+begin
+  if EntryPoint = epRunGUI then
+    ShowMessage('AltiBOM output saved to:' + #13#10 +
+      ExpandFileName(Filename));
+end;
+
 // TODO: Crash in Release Manager
 procedure MyAbort(Value: string);
 begin
@@ -2155,6 +2166,7 @@ begin
   s.Text := Data;
   s.SaveToFile(GetOutputFileNameWithExtension('.html'));
   s.Free;
+  ReportOutputFile(GetOutputFileNameWithExtension('.html'));
 end;
 
 function GenerateNativeConfig(Dummy: Integer): String;
@@ -2267,6 +2279,7 @@ begin
   s.Text := pcbdata;
   s.SaveToFile(GetOutputFileNameWithExtension('.js'));
   s.Free;
+  ReportOutputFile(GetOutputFileNameWithExtension('.js'));
 end;
 
 procedure DumpAsJSON(pcbdata: String);
@@ -2287,6 +2300,7 @@ begin
   s.Text := pcbdata;
   s.SaveToFile(GetOutputFileNameWithExtension('.json'));
   s.Free;
+  ReportOutputFile(GetOutputFileNameWithExtension('.json'));
 end;
 
 // ==============================================================================
