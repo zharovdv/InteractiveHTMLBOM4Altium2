@@ -42,6 +42,11 @@ var
   OutlineEdges: String; // Board outline and cutouts as ibom edges (JSON)
   OutlinePoints: String; // Points of the contour being parsed (JSON)
   OutlineEdgeCount: Integer;
+  NotFittedDes: TStringList; // Physical designators of not fitted variations
+  NotFittedIds: TStringList; // Unique IDs of not fitted variations
+  NotFittedHit: TStringList; // '1' when the variation was found on the PCB
+  NotFittedError: String; // Set when the variation list could not be read
+  DebugLines: TStringList; // PCB components, for the debug file
 
 procedure SetupProjectVariant(Dummy: Integer); forward;
 function GetBoard(Dummy: Integer): IPCB_Board; forward;
@@ -109,6 +114,7 @@ end;
 procedure ReportOutputFile(Filename: String);
 var
   VariantText: String;
+  DebugText: String;
 begin
   if OpenOutput then
   begin
@@ -126,10 +132,26 @@ begin
       VariantText := 'none (no variant selected in the Projects panel)'
     else
       VariantText := ProjectVariant.DM_Description;
+    DebugText := '';
+    if (NotFittedIds <> nil) and ((UnmatchedNotFittedCount(0) > 0) or
+      (NotFittedError <> '')) then
+    begin
+      WriteDebugFile(ChangeFileExt(ExpandFileName(Filename),
+        '.altibom-debug.txt'));
+      DebugText := #13#10 + #13#10 + IntToStr(UnmatchedNotFittedCount(0)) +
+        ' not fitted variant entries were not found on the PCB. Details in:' +
+        #13#10 + ChangeFileExt(ExpandFileName(Filename), '.altibom-debug.txt');
+      if NotFittedError <> '' then
+        DebugText := DebugText + #13#10 + NotFittedError;
+    end;
+    if NotFittedIds <> nil then
+      VariantText := VariantText + #13#10 + 'Not fitted entries in variant: ' +
+        IntToStr(NotFittedIds.Count);
     ShowMessage('AltiBOM output saved to:' + #13#10 +
       ExpandFileName(Filename) + #13#10 + #13#10 +
       'Variant: ' + VariantText + #13#10 +
-      'Not fitted (DNP) components found: ' + IntToStr(DNPCount));
+      'Not fitted (DNP) components found on the PCB: ' + IntToStr(DNPCount) +
+      DebugText);
   end;
 end;
 
@@ -573,6 +595,133 @@ end;
   listed in a separate "not mounted" group of the BOM.
   Components that belong to another variant are never reported here.
 }
+{
+  CollectNotFitted reads every "Not Fitted" variation of the variant. This
+  catches parts set to not fitted on a compiled sheet (sheet symbol instance),
+  where the variation is stored by unique ID path rather than designator.
+}
+procedure CollectNotFitted(_ProjectVariant: IProjectVariant);
+var
+  i: Integer;
+  Variation: IComponentVariation;
+begin
+  NotFittedDes := TStringList.Create;
+  NotFittedIds := TStringList.Create;
+  NotFittedHit := TStringList.Create;
+  NotFittedError := '';
+  if _ProjectVariant = nil then
+    Exit;
+  try
+    for i := 0 to _ProjectVariant.DM_VariationCount - 1 do
+    begin
+      Variation := _ProjectVariant.DM_Variations(i);
+      if Variation.DM_VariationKind = eVariation_NotFitted then
+      begin
+        NotFittedDes.Add(Variation.DM_PhysicalDesignator);
+        NotFittedIds.Add(Variation.DM_UniqueId);
+        NotFittedHit.Add('0');
+      end;
+    end;
+  except
+    NotFittedError := 'Could not read the variant''s variation list';
+  end;
+end;
+
+function NormalizeUniqueId(Id: String): String;
+begin
+  Result := Id;
+  if pos('@', Result) > 0 then
+    Result := Copy(Result, 1, pos('@', Result) - 1);
+  Result := UpperCase(Trim(Result));
+  if (Result <> '') and (Result[1] <> '\') then
+    Result := '\' + Result;
+end;
+
+function EndsWithText(Text, Suffix: String): Boolean;
+begin
+  Result := (Length(Suffix) > 0) and (Length(Text) >= Length(Suffix)) and
+    (Copy(Text, Length(Text) - Length(Suffix) + 1, Length(Suffix)) = Suffix);
+end;
+
+{
+  UniqueIdsMatch compares two unique ID paths, e.g. '\SHEETSYM\COMPID' and
+  '\COMPID'. They match when equal, or when one is the tail of the other.
+}
+function UniqueIdsMatch(A, B: String): Boolean;
+begin
+  A := NormalizeUniqueId(A);
+  B := NormalizeUniqueId(B);
+  Result := False;
+  if (A = '') or (B = '') then
+    Exit;
+  Result := (A = B) or EndsWithText(A, B) or EndsWithText(B, A);
+end;
+
+function ComponentIsInNotFittedList(ComponentId, PhysicalDesignator: TString;
+  _ProjectVariant: IProjectVariant): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  if (_ProjectVariant = nil) or (NotFittedIds = nil) then
+    Exit;
+
+  // Alternate parts of another variant are never ours
+  if (pos('@', ComponentId) <> 0) and
+    not EndsWithText(ComponentId, '@' + _ProjectVariant.DM_Description) then
+    Exit;
+
+  for i := 0 to NotFittedIds.Count - 1 do
+  begin
+    if UniqueIdsMatch(ComponentId, NotFittedIds[i]) or
+      ((PhysicalDesignator <> '') and
+      (CompareText(PhysicalDesignator, NotFittedDes[i]) = 0)) then
+    begin
+      NotFittedHit.Strings[i] := '1';
+      Result := True;
+    end;
+  end;
+end;
+
+{
+  WriteDebugFile is written when some not fitted variations were not found
+  on the PCB, so the cause can be tracked down.
+}
+procedure WriteDebugFile(Filename: String);
+var
+  sl: TStringList;
+  i: Integer;
+begin
+  sl := TStringList.Create;
+  sl.Add('AltiBOM debug - not fitted parts that were not found on the PCB');
+  if ProjectVariant <> nil then
+    sl.Add('Variant: ' + ProjectVariant.DM_Description);
+  if NotFittedError <> '' then
+    sl.Add('Error: ' + NotFittedError);
+  sl.Add('');
+  sl.Add('Variant entries (Not Fitted): designator | unique id | found');
+  for i := 0 to NotFittedIds.Count - 1 do
+    sl.Add(NotFittedDes[i] + ' | ' + NotFittedIds[i] + ' | ' + NotFittedHit[i]);
+  sl.Add('');
+  sl.Add('PCB components: name | source designator | source unique id | dnp');
+  for i := 0 to DebugLines.Count - 1 do
+    sl.Add(DebugLines[i]);
+  sl.SaveToFile(Filename);
+  sl.Free;
+end;
+
+function UnmatchedNotFittedCount(Dummy: Integer): Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  if NotFittedHit = nil then
+    Exit;
+  for i := 0 to NotFittedHit.Count - 1 do
+    if NotFittedHit[i] <> '1' then
+      Inc(Result);
+end;
+
 Function ComponentIsNotFittedInCurrentVariant(ComponentId, Designator,
   PhysicalDesignator: TString; _ProjectVariant: IProjectVariant): Boolean;
 var
@@ -1855,6 +2004,8 @@ Begin
 
   StartTime := Now();
   DNPCount := 0;
+  CollectNotFitted(ProjectVariant);
+  DebugLines := TStringList.Create;
 
   PopulateDynamicFields(Board);
 
@@ -1902,8 +2053,16 @@ Begin
     // Components that are not fitted in the current variant (DNP)
     IsDNP := False;
     if IncludeDNP then
+    begin
       IsDNP := ComponentIsNotFittedInCurrentVariant(Component.SourceUniqueId,
         Component.SourceDesignator, Component.Name.Text, ProjectVariant);
+      // Also check the full list (catches parts set on a compiled sheet)
+      if ComponentIsInNotFittedList(Component.SourceUniqueId,
+        Component.Name.Text, ProjectVariant) then
+        IsDNP := True;
+    end;
+    DebugLines.Add(Component.Name.Text + ' | ' + Component.SourceDesignator +
+      ' | ' + Component.SourceUniqueId + ' | ' + BoolToStr(IsDNP, True));
 
     // Print Pick&Place data of SMD components to file
     if IsDNP or ComponentIsFittedInCurrentVariant(Component.SourceUniqueId,
