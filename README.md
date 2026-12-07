@@ -1,82 +1,134 @@
-# Interactive HTML BOM plugin for Altium Designer
-## Supports Altium Designer
+# AltiBOM
 
-This plugin inspired with [InteractiveHtmlBomForAD](https://github.com/lianlian33/InteractiveHtmlBomForAD), but (i hope) less of bugs and more of features.
+**Interactive HTML BOM for Altium Designer — updated and maintained by AXJOXA.**
 
-Plugin is ready to use as OutJob Report Output. Based on plugin for KiCad [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom).
+AltiBOM is an Altium Designer script that turns your PCB project into a single, self-contained HTML page: a Bill of Materials (BOM) table next to a drawing of the board. Click a BOM row to see where those parts go on the board, or click a part on the board to find its row. It is made for hand assembly of prototypes and small batches.
 
-This plugin generates a convenient Bill of Materials (BOM) listing with the
-ability to visually correlate and easily search for components and their placements
-on the PCB. It is particularly useful when hand-soldering a prototype, as it allows
-users to quickly find locations of components groups on the board. It is also possible
-to reverse lookup the component group by clicking on a footprint on the board drawing.
-
-The plugin utilizes Altium Designer pascal script and API to read Project/SCH/PCB data and render silkscreen,
-footprint pads, text, and drawings.
-
-There is an option to include tracks/zones data as well as netlist information allowing
-dynamic highlight of nets on the board.
-
-Generated html page is fully self contained, doesn't need internet connection to work
-and can be packaged with documentation of your project or hosted anywhere on the web.
+The page needs no internet connection and no extra files. Open it in any browser, keep it with your project documentation, or send it to whoever builds the board.
 
 ![Example](example.gif)
 
-## How to Run
-Plugin could be used in a few ways, as a OutJob or as a Script.
+## Features
 
-### Script
-1. Download the entire set of files on your computer or clone repository the way your prefer.
-2. Integrate the script into Altium Designer.\
-If you are a newcomer to Altium scripts, [please read the "how to" help page](https://github.com/Altium-Designer-addons/scripts-libraries/blob/master/HowTo_execute_scripts.md).
-3. Run script from pcb layout.
-4. A GUI will open. Select options and run.
+### BOM and board view
+- BOM table grouped by value and footprint, or ungrouped (one row per part), or as a netlist.
+- Front, back or both sides of the board, with the BOM on the left or on top.
+- The board is drawn as a filled shape from the real board outline. **Board cutouts** are shown as holes.
+- The selected parts are highlighted in **green** on the board.
+- **Zoom to fit** button in the corner of each board view (right-clicking the board does the same).
+- Optional tracks, zones and nets, so a net can be highlighted on the board.
+- Checkbox columns (by default *Sourced* and *Placed*) to tick off parts as you go. Progress is shown in the stats menu.
+- Dark mode.
 
-### OutJob
-1. Download the entire set of files on your computer or clone repository the way your prefer.
-2. Add AltiBOM.pas to Project.
-3. In Output Job File add new Report Output, select AltiBOM.pas in Script Output.
-4. Configure and generate content.
+### Not mounted (DNP) parts
+Parts that are *Not Fitted* in the current variant are not mixed in with the parts to place. Instead they are:
+- listed in a separate **Not mounted (DNP)** section at the bottom of the BOM, so you can still find them if they need to be fitted later;
+- faded and **crossed out in red** on the board drawing (this can be turned off in the settings menu);
+- left out of the placed/sourced totals.
+
+This works both for parts set to not fitted one by one and for parts set to not fitted on a compiled sheet (the sheet tabs at the bottom of the schematic editor).
+
+### Assembly notes
+- **Notes column:** click the Notes cell of a row and type, for example "fix silk on this" or "pads should be bigger". In grouped mode the note applies to every part in the row; switch to ungrouped mode to give parts in the same group different notes.
+- **General notes:** the notepad button in the top bar opens a window for notes about the whole board. It can be moved and resized.
+- Notes are saved in the browser, like the checkboxes. The Filter box also searches notes.
+- **Export** (in the notes window or the save menu) saves all notes to a text file, listing each part with its value and DNP state, ready to send back to the designer. Notes are also included in the CSV/TXT BOM export and in the settings Export/Import.
+
+### Finding parts quickly
+- **Filter:** searches all visible columns and the notes.
+- **Ref lookup:** filters as you type. `R` shows all R parts, `R1` narrows to R1, R10, R100... When you have found the part, click **show group** next to it to jump to all parts with the same value.
+- **Lock a selection:** double-click a row to select and lock it (green outline and a small lock). Moving the mouse over other rows on the way to the board no longer changes the selection. A single click on another row, a click on the board or the arrow keys release the lock.
+
+### Keyboard shortcuts
+| Key | Action |
+| --- | --- |
+| Up / Down | Previous / next row |
+| `n` | Tick *Placed* on the current row and go to the next one |
+| Left / Right | Rotate the board |
+| Alt+F / Alt+R | Go to Filter / Ref lookup |
+| Alt+Z / Alt+X / Alt+C | BOM only / BOM left / BOM top |
+| Alt+V / Alt+B / Alt+N | Front / both / back |
+| Alt+1...9 | Toggle checkbox column 1...9 on the current row |
+
+## Installation
+
+AltiBOM is not installed into Altium. Altium runs it directly from the folder you put it in.
+
+### 1. Download
+
+**With Git (recommended, easy to update):**
+```bash
+git clone -b active https://github.com/Urbahn/AltiBOM.git C:\axjoxa\Git\AltiBOM
+```
+To update later, stand in the folder and pull:
+```bash
+cd C:\axjoxa\Git\AltiBOM
+```
+```bash
+git pull
+```
+
+If `git` is not recognized, install it first (for example with `winget install --id Git.Git -e`), then close and reopen the terminal.
+
+**Without Git:** download the [ZIP of the `active` branch](https://github.com/Urbahn/AltiBOM/archive/refs/heads/active.zip), extract it and rename the folder to `AltiBOM`. To update, download it again and replace the folder.
+
+Keep the whole folder together: the script reads the `web` folder and the `altium-*.js` files from the same folder as `AltiBOM.pas`. Do not move or rename the folder after adding it to Altium, or Altium will lose track of it.
+
+### 2. Run it
+
+**As a script**
+1. In Altium, open `AltiBOM.PrjScr` (**File → Open**).
+2. Open your board project and make the **PCB document** the active window.
+3. **File → Run Script…**, select `AltiBOM.pas` → **RunGUI**.
+4. Set the options and click **Generate**.
+
+Tip: add `AltiBOM.PrjScr` under **Preferences → Scripting System → Global Projects** so it is always available in Run Script.
+
+**From an Output Job**
+1. Add `AltiBOM.pas` to your board project (**Add Existing to Project…**).
+2. In the Output Job file, add a **Script Output** under Report Outputs and select `AltiBOM.pas`.
+3. Right-click it → **Configure** to set the options, then generate.
+
+After `git pull`, Altium uses the new version automatically. If the script is open in Altium, accept the reload prompt or reopen the script project.
+
+## Settings
 
 ![GUI Screenshot](GUI_Example.png)
 
-Note: May take a long time to run depending on board size, board density, & speed of computer. It took my PC 5 seconds to place 200 components and about 50 seconds to place 2000 components on a much more dense board. My PC is relatively fast, so your mileage may vary.
+| Setting | What it does |
+| --- | --- |
+| Title / Company / Revision | Shown at the top of the page |
+| Dark mode, Highlighting first pin, Fab layer | Default view settings of the page |
+| Add Nets / Add Tracks | Include nets, tracks and zones (larger file) |
+| Layer | All parts, or top / bottom only |
+| Format | **HTML** (the interactive page), **JS** (data only) or **JSON Generic** (for the original InteractiveHtmlBom tool) |
+| Override 'Value' with | Parameter to use as the value |
+| Component Fields as Columns | Parameters shown as BOM columns |
+| Group parameters | Parameters that decide which parts are grouped in one row |
+| Open output when done | Opens the generated page in your browser when it is saved |
 
-## Features
+While generating, the dialog shows what it is doing ("Working, please wait…"). Large boards can take a while.
 
-### Format
-Set output format for generated file.
-1. HTML - fully self contained html page, generated without any dependencies, based on [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom) with custom js
-2. JS - js file for my own needs
-3. JSON Generic - json file complies to the [schema](https://github.com/openscopeproject/InteractiveHtmlBom/tree/master/InteractiveHtmlBom/ecad/schema), that is needed to generate the [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom). See project wiki for [installation](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Installation) and [usage](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Usage) instructions.
+### Output location
+The file is saved in the project's output folder (**Project → Project Options → Options → Output Path**, usually `Project Outputs for <project>`), named after the project. From an Output Job it goes to the output container's folder. When run from the dialog, a message at the end shows:
+- where the file was saved,
+- which variant was used,
+- how many not fitted parts were found.
 
-### Assembly notes
-The generated HTML page has a **Notes** column in the BOM table. Click a cell and type a note for that part while assembling, e.g. "fix silk on this" or "pads should be bigger".
-In grouped mode a note is applied to every part in the row; switch to ungrouped mode to give parts in the same group different notes.
-The notepad button in the top bar opens a window for general notes about the whole board.
+### Variants
+AltiBOM uses the variant selected in the **Projects panel**. Choose the variant there before generating. The variant setting of an Output Job is not passed to the script.
 
-Notes are saved in the browser (like the checkboxes). They are included in the settings Export/Import, and can be saved as a text file with **Export** in the notes window or the save menu.
+If some not fitted parts in the variant cannot be found on the PCB, the end message says so and a `<project>.altibom-debug.txt` file is saved next to the output, listing the variant entries and PCB parts.
 
-### Not mounted (DNP) components
-Components that are set to *Not Fitted* in the selected variant are no longer left out of the HTML/JS output. They are listed in a separate **Not mounted (DNP)** section at the bottom of the BOM, so they can still be found on the board if they need to be mounted. On the board drawing they are faded and crossed out.
-When run from the GUI, the message at the end shows which variant was used and how many not fitted parts were found. The variant is the one selected in the Projects panel.
-The generic JSON output still leaves them out.
-
-### Open output when done
-Tick *Open output when done* in the dialog to open the generated file (in your browser for HTML) as soon as it is saved.
-
-### Board outline and cutouts
-The board drawing uses the board shape and *Board Cutout* regions, drawn as a filled board with the cutouts as holes.
-
-### Working with the BOM table
-- **Lock a selection:** double click a row to select and lock it (green outline). Moving the mouse over other rows no longer changes the selection. A single click on another row, a click on the board, or the arrow keys release the lock.
-- **Ref lookup:** shows matches as you type (`R` lists all R parts, `R1` narrows to R1, R10, R100...). Click **show group** next to a part to clear the lookup and jump to the whole group with the same value.
-- **Zoom to fit:** the button in the corner of each board view (or right click the board).
-- **Cross out DNP parts:** can be turned off in the settings menu.
+The JSON Generic format leaves not fitted parts out completely, as before.
 
 ## Customization
-This plugin extends the original [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom), focusing specifically on data extraction from Altium Designer. Any customization of the UI/UX of the generated document is outside the scope of this work. That said, I do my best to address questions as they arise, but before posting, please review the relevant documentation [here](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Customization) and [here](https://github.com/openscopeproject/InteractiveHtmlBom/issues/405).
+The page is based on [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom). Its [customization guide](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Customization) applies: your own CSS, JavaScript, header and footer go in `web/user-file-examples` (`user.css`, `user.js`, `userheader.html`, `userfooter.html`).
 
 ## License and credits
 
-Plugin code is licensed under MIT license, see `LICENSE` for more info.
+MIT license, see `LICENSE`.
+
+- AltiBOM is updated and maintained by **AXJOXA**.
+- Based on [InteractiveHTMLBOM4Altium2](https://github.com/zharovdv/InteractiveHTMLBOM4Altium2) by zharovdv, inspired by [InteractiveHtmlBomForAD](https://github.com/lianlian33/InteractiveHtmlBomForAD).
+- The HTML page is based on [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom) by openscopeproject.
