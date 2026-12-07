@@ -1,12 +1,10 @@
 # AltiBOM
 
-**Interactive HTML BOM for Altium Designer — updated and maintained by AXJOXA.**
+**Interactive HTML BOM for Altium Designer.**
 
 AltiBOM is an Altium Designer script that turns your PCB project into a single, self-contained HTML page: a Bill of Materials (BOM) table next to a drawing of the board. Click a BOM row to see where those parts go on the board, or click a part on the board to find its row. It is made for hand assembly of prototypes and small batches.
 
 The page needs no internet connection and no extra files. Open it in any browser, keep it with your project documentation, or send it to whoever builds the board.
-
-![Example](example.gif)
 
 ## Features
 
@@ -52,31 +50,13 @@ This works both for parts set to not fitted one by one and for parts set to not 
 
 ## Installation
 
-AltiBOM is not installed into Altium. Altium runs it directly from the folder you put it in.
+AltiBOM is not installed into Altium; Altium runs it from the folder the project files are in.
 
-### 1. Download
+- Keep all project files together in one folder. The script reads the `web` folder and the `altium-*.js` files from the same folder as `AltiBOM.pas`.
+- Do not move or rename the folder after adding it to Altium, or Altium will lose track of it.
+- To update, replace the files in the same folder. Altium uses the new version the next time the script runs. If the script is open in Altium, accept the reload prompt or reopen the script project.
 
-**With Git (recommended, easy to update):**
-```bash
-git clone -b active https://github.com/Urbahn/AltiBOM.git C:\axjoxa\Git\AltiBOM
-```
-To update later, stand in the folder and pull:
-```bash
-cd C:\axjoxa\Git\AltiBOM
-```
-```bash
-git pull
-```
-
-If `git` is not recognized, install it first (for example with `winget install --id Git.Git -e`), then close and reopen the terminal.
-
-**Without Git:** download the [ZIP of the `active` branch](https://github.com/Urbahn/AltiBOM/archive/refs/heads/active.zip), extract it and rename the folder to `AltiBOM`. To update, download it again and replace the folder.
-
-Keep the whole folder together: the script reads the `web` folder and the `altium-*.js` files from the same folder as `AltiBOM.pas`. Do not move or rename the folder after adding it to Altium, or Altium will lose track of it.
-
-### 2. Run it
-
-**As a script**
+### Run as a script
 1. In Altium, open `AltiBOM.PrjScr` (**File → Open**).
 2. Open your board project and make the **PCB document** the active window.
 3. **File → Run Script…**, select `AltiBOM.pas` → **RunGUI**.
@@ -84,12 +64,10 @@ Keep the whole folder together: the script reads the `web` folder and the `altiu
 
 Tip: add `AltiBOM.PrjScr` under **Preferences → Scripting System → Global Projects** so it is always available in Run Script.
 
-**From an Output Job**
+### Run from an Output Job
 1. Add `AltiBOM.pas` to your board project (**Add Existing to Project…**).
 2. In the Output Job file, add a **Script Output** under Report Outputs and select `AltiBOM.pas`.
 3. Right-click it → **Configure** to set the options, then generate.
-
-After `git pull`, Altium uses the new version automatically. If the script is open in Altium, accept the reload prompt or reopen the script project.
 
 ## Settings
 
@@ -129,6 +107,5 @@ The page is based on [InteractiveHtmlBom](https://github.com/openscopeproject/In
 
 MIT license, see `LICENSE`.
 
-- AltiBOM is updated and maintained by **AXJOXA**.
-- Based on [InteractiveHTMLBOM4Altium2](https://github.com/zharovdv/InteractiveHTMLBOM4Altium2) by zharovdv, inspired by [InteractiveHtmlBomForAD](https://github.com/lianlian33/InteractiveHtmlBomForAD).
-- The HTML page is based on [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom) by openscopeproject.
+- Based on [InteractiveHTMLBOM4Altium2](https://github.com/zharovdv/InteractiveHTMLBOM4Altium2), inspired by [InteractiveHtmlBomForAD](https://github.com/lianlian33/InteractiveHtmlBomForAD).
+- The HTML page is based on [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom).
