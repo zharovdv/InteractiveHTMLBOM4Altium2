@@ -456,6 +456,9 @@ function overwriteSettings(newSettings) {
   document.getElementById("zonesCheckbox").checked = settings.renderZones;
   dnpOutline(settings.renderDnpOutline);
   document.getElementById("dnpOutlineCheckbox").checked = settings.renderDnpOutline;
+  if (settings.renderDnpCross === undefined) settings.renderDnpCross = true;
+  dnpCross(settings.renderDnpCross);
+  document.getElementById("dnpCrossCheckbox").checked = settings.renderDnpCross;
   setRedrawOnDrag(settings.redrawOnDrag);
   document.getElementById("dragCheckbox").checked = settings.redrawOnDrag;
   setHighlightRowOnClick(settings.highlightRowOnClick);
@@ -513,6 +516,7 @@ var settings = {
   renderSilkscreen: true,
   renderFabrication: true,
   renderDnpOutline: false,
+  renderDnpCross: true,
   renderTracks: true,
   renderZones: true,
   columnOrder: [],
@@ -585,6 +589,7 @@ function initDefaults() {
     zonesVisible(false);
   }
   initBooleanSetting("dnpOutline", false, "dnpOutlineCheckbox", dnpOutline);
+  initBooleanSetting("dnpCross", true, "dnpCrossCheckbox", dnpCross);
   initBooleanSetting("redrawOnDrag", config.redraw_on_drag, "dragCheckbox", setRedrawOnDrag);
   initBooleanSetting("highlightRowOnClick", false, "highlightRowOnClickCheckbox", setHighlightRowOnClick);
   initBooleanSetting("darkmode", config.dark_mode, "darkmodeCheckbox", setDarkMode);

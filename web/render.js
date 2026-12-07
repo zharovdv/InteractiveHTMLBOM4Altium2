@@ -445,7 +445,7 @@ function drawFootprints(canvas, layer, scalefactor, highlight) {
     }
     if( h || d || !highlight) {
       var dnp = pcbdata.bom.skipped.includes(i);
-      if (dnp && !highlight) {
+      if (dnp && !highlight && settings.renderDnpCross) {
         // Not mounted parts are drawn faded and crossed out
         ctx.save();
         ctx.globalAlpha = 0.45;
@@ -920,6 +920,11 @@ function handlePointerLeave(e, layerdict) {
   }
 
   delete layerdict.pointerStates[e.pointerId];
+}
+
+function zoomToFit(layer) {
+  if (layer == 'F') resetTransform(allcanvas.front);
+  else resetTransform(allcanvas.back);
 }
 
 function resetTransform(layerdict) {

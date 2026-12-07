@@ -1094,3 +1094,66 @@ textarea.bom-note.mixed::placeholder {
   font-size: 8pt;
   color: #777;
 }
+
+/* Locked row selection */
+
+.bom tr.locked {
+  outline: 3px solid #1fae3c;
+  outline-offset: -2px;
+}
+
+.bom tr.locked td:first-child::before {
+  content: "\1F512";
+  font-size: 9px;
+  position: absolute;
+  left: 2px;
+  top: 2px;
+}
+
+/* Ref lookup: jump to the whole group */
+
+.bom button.groupbtn {
+  width: auto;
+  height: auto;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 8pt;
+  font-weight: normal;
+  border-radius: 8px;
+  border: 1px solid #1fae3c;
+  background-color: #e8f7eb;
+  color: #11702a;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.dark .bom button.groupbtn {
+  background-color: #1e3d26;
+  color: #9fe0ae;
+}
+
+/* Zoom to fit button on the board views */
+
+.fitbtn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid #aaa;
+  background-color: rgba(255, 255, 255, 0.85);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath fill='none' stroke='%23333' stroke-width='2' d='M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.fitbtn:hover {
+  background-color: #eee;
+}
+
+.dark .fitbtn {
+  filter: invert(1);
+}

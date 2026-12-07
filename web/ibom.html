@@ -127,6 +127,10 @@
             DNP outlined
           </label>
           <label class="menu-label">
+            <input id="dnpCrossCheckbox" type="checkbox" checked onchange="dnpCross(this.checked)">
+            Cross out not mounted (DNP) parts on the board
+          </label>
+          <label class="menu-label">
             <input id="highlightRowOnClickCheckbox" type="checkbox" checked onchange="setHighlightRowOnClick(this.checked)">
             Highlight row on click
           </label>
@@ -332,6 +336,9 @@
     <div id="canvasdiv" class="split split-horizontal">
       <div id="frontcanvas" class="split" touch-action="none" style="overflow: hidden">
         <div style="position: relative; width: 100%; height: 100%;">
+          <button class="fitbtn hideonprint" title="Zoom to fit (or right click the board)"
+                  onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()"
+                  onclick="zoomToFit('F')"></button>
           <canvas id="F_bg" style="position: absolute; left: 0; top: 0; z-index: 0;"></canvas>
           <canvas id="F_fab" style="position: absolute; left: 0; top: 0; z-index: 1;"></canvas>
           <canvas id="F_slk" style="position: absolute; left: 0; top: 0; z-index: 2;"></canvas>
@@ -340,6 +347,9 @@
       </div>
       <div id="backcanvas" class="split" touch-action="none" style="overflow: hidden">
         <div style="position: relative; width: 100%; height: 100%;">
+          <button class="fitbtn hideonprint" title="Zoom to fit (or right click the board)"
+                  onpointerdown="event.stopPropagation()" onpointerup="event.stopPropagation()"
+                  onclick="zoomToFit('B')"></button>
           <canvas id="B_bg" style="position: absolute; left: 0; top: 0; z-index: 0;"></canvas>
           <canvas id="B_fab" style="position: absolute; left: 0; top: 0; z-index: 1;"></canvas>
           <canvas id="B_slk" style="position: absolute; left: 0; top: 0; z-index: 2;"></canvas>

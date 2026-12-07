@@ -109,6 +109,15 @@ object MainFrm: TMainFrm
       Caption = 'Open output when done'
       TabOrder = 2
     end
+    object StatusLbl: TLabel
+      Left = 16
+      Top = 14
+      Width = 200
+      Height = 13
+      AutoSize = False
+      Caption = ''
+      Visible = False
+    end
   end
   object DarkModeChk: TCheckBox
     Left = 16

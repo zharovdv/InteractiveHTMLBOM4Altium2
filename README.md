@@ -68,6 +68,12 @@ Tick *Open output when done* in the dialog to open the generated file (in your b
 ### Board outline and cutouts
 The board drawing uses the board shape and *Board Cutout* regions, drawn as a filled board with the cutouts as holes.
 
+### Working with the BOM table
+- **Lock a selection:** double click a row to select and lock it (green outline). Moving the mouse over other rows no longer changes the selection. A single click on another row, a click on the board, or the arrow keys release the lock.
+- **Ref lookup:** shows matches as you type (`R` lists all R parts, `R1` narrows to R1, R10, R100...). Click **show group** next to a part to clear the lookup and jump to the whole group with the same value.
+- **Zoom to fit:** the button in the corner of each board view (or right click the board).
+- **Cross out DNP parts:** can be turned off in the settings menu.
+
 ## Customization
 This plugin extends the original [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom), focusing specifically on data extraction from Altium Designer. Any customization of the UI/UX of the generated document is outside the scope of this work. That said, I do my best to address questions as they arise, but before posting, please review the relevant documentation [here](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Customization) and [here](https://github.com/openscopeproject/InteractiveHtmlBom/issues/405).
 

@@ -62,6 +62,12 @@ function dnpOutline(value) {
   redrawIfInitDone();
 }
 
+function dnpCross(value) {
+  writeStorage("dnpCross", value);
+  settings.renderDnpCross = value;
+  redrawIfInitDone();
+}
+
 function setDarkMode(value) {
   if (value) {
     topmostdiv.classList.add("dark");
@@ -344,7 +350,70 @@ function entryMatches(entry) {
 }
 
 function findRefInEntry(entry) {
-  return entry.filter(r => r[0].toLowerCase() == reflookup);
+  // Matches as you type: "r1" finds R1, R10, R100...
+  return entry.filter(r => r[0].toLowerCase().startsWith(reflookup));
+}
+
+function highlightRefLookup(ref) {
+  if (!reflookup || !ref.toLowerCase().startsWith(reflookup)) {
+    return highlightFilter(ref);
+  }
+  return '<mark class="highlight">' + ref.substring(0, reflookup.length) +
+    '</mark>' + ref.substring(reflookup.length);
+}
+
+// Number of parts in the group a footprint belongs to
+function getGroupSizes() {
+  var sizes = {};
+  var layer = settings.canvaslayout;
+  for (var group of getBomListByLayer(layer).concat(getBomListByLayer(layer, true))) {
+    for (var ref of group) {
+      sizes[ref[1]] = group.length;
+    }
+  }
+  return sizes;
+}
+
+// Leave the ref lookup and show the whole group (same value) of a part
+function showGroupOf(refIndex) {
+  var input = document.getElementById("reflookup");
+  input.value = "";
+  reflookup = "";
+  if (settings.bommode != "grouped") {
+    changeBomMode("grouped");
+  } else {
+    populateBomTable();
+  }
+  if (refIndex in footprintIndexToHandler) {
+    footprintIndexToHandler[refIndex]();
+    lockSelection(currentHighlightedRowId);
+    smoothScrollToRow(currentHighlightedRowId);
+  }
+}
+
+/* Locked row selection (double click a row) */
+
+var lockedRowId = null;
+
+function lockSelection(rowid) {
+  unlockSelection();
+  var row = rowid ? document.getElementById(rowid) : null;
+  if (!row) return;
+  lockedRowId = rowid;
+  row.classList.add("locked");
+  row.title = (row.title ? row.title + " - " : "") +
+    "Selection locked. Click another row to release.";
+}
+
+function unlockSelection() {
+  if (lockedRowId) {
+    var row = document.getElementById(lockedRowId);
+    if (row) {
+      row.classList.remove("locked");
+      row.title = row.classList.contains("dnp") ? "Not mounted (DNP)" : "";
+    }
+  }
+  lockedRowId = null;
 }
 
 function highlightFilter(s) {
@@ -739,6 +808,8 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
   var style = getComputedStyle(topmostdiv);
   var defaultNetColor = style.getPropertyValue('--track-color').trim();
   var rownum = 0;
+  lockedRowId = null;
+  var groupSizes = reflookup ? getGroupSizes() : {};
 
   function renderEntry(bomentry, isDnp) {
     if (filter && !entryMatches(bomentry)) {
@@ -812,7 +883,23 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
           }
         } else if (column === "References") {
           td = document.createElement("TD");
-          td.innerHTML = highlightFilter(references.map(r => r[0]).join(", "));
+          td.innerHTML = references.map(r => highlightRefLookup(r[0])).join(", ");
+          // While looking up a ref, offer to jump to its whole group
+          var groupSize = reflookup && references.length > 0 ?
+            groupSizes[references[0][1]] : 0;
+          if (groupSize > references.length || (groupSize > 1 && settings.bommode != "grouped")) {
+            let refIndex = references[0][1];
+            var btn = document.createElement("button");
+            btn.className = "groupbtn";
+            btn.textContent = `show group (${groupSize})`;
+            btn.title = "Clear the ref lookup and show all parts with the same value";
+            btn.onmousedown = (e) => e.stopPropagation();
+            btn.onclick = (e) => {
+              e.stopPropagation();
+              showGroupOf(refIndex);
+            };
+            td.appendChild(btn);
+          }
           tr.appendChild(td);
         } else if (column === "Quantity" && settings.bommode == "grouped") {
           // Quantity
@@ -845,11 +932,25 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
     }
     bom.appendChild(tr);
     var handler = createRowHighlightHandler(tr.id, references, netname);
-    if (settings.highlightRowOnClick) {
-      tr.onmousedown = handler;
-    } else {
-      tr.onmousemove = handler;
+    let rowid = tr.id;
+    // A click selects the row and releases a lock on another row
+    tr.onmousedown = () => {
+      if (lockedRowId && lockedRowId != rowid) unlockSelection();
+      if (!lockedRowId) handler();
+    };
+    if (!settings.highlightRowOnClick) {
+      // Hover selects too, unless a row is locked
+      tr.onmousemove = () => {
+        if (!lockedRowId) handler();
+      };
     }
+    // A double click selects and locks the row
+    tr.ondblclick = (e) => {
+      if (["TEXTAREA", "INPUT"].includes(e.target.tagName)) return;
+      window.getSelection().removeAllRanges();
+      handler();
+      lockSelection(rowid);
+    };
     highlightHandlers.push({
       id: tr.id,
       handler: handler,
@@ -950,6 +1051,7 @@ function populateBomTable() {
 }
 
 function footprintsClicked(footprintIndexes) {
+  unlockSelection();
   var lastClickedIndex = footprintIndexes.indexOf(lastClicked);
   for (var i = 1; i <= footprintIndexes.length; i++) {
     var refIndex = footprintIndexes[(lastClickedIndex + i) % footprintIndexes.length];
@@ -1330,16 +1432,19 @@ document.onkeydown = function (e) {
         return;
       }
       if (currentHighlightedRowId !== null) {
+        unlockSelection();
         checkBomCheckbox(currentHighlightedRowId, "placed");
         highlightNextRow();
         e.preventDefault();
       }
       break;
     case "ArrowUp":
+      unlockSelection();
       highlightPreviousRow();
       e.preventDefault();
       break;
     case "ArrowDown":
+      unlockSelection();
       highlightNextRow();
       e.preventDefault();
       break;

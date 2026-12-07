@@ -49,6 +49,8 @@ var
   DebugLines: TStringList; // PCB components, for the debug file
 
 procedure SetupProjectVariant(Dummy: Integer); forward;
+function UnmatchedNotFittedCount(Dummy: Integer): Integer; forward;
+procedure WriteDebugFile(Filename: String); forward;
 function GetBoard(Dummy: Integer): IPCB_Board; forward;
 function GenerateNativeConfig(Dummy: Integer): String; forward;
 function GenerateAltiumConfig(Dummy: Integer): String; forward;
@@ -105,6 +107,37 @@ begin
     Exit;
 
   Result := BaseFullDir + '\' + FF;
+end;
+
+{
+  SetStatus shows what the script is doing in the dialog, so the user knows
+  it is busy. Only when run from the GUI.
+}
+procedure SetStatus(Text: String);
+begin
+  if EntryPoint <> epRunGUI then
+    Exit;
+  try
+    OpenOutputChk.Visible := False;
+    StatusLbl.Visible := True;
+    StatusLbl.Caption := Text;
+    StatusLbl.Update;
+    MainFrm.Update;
+  except
+    EntryPoint := EntryPoint;
+  end;
+end;
+
+procedure SetBusyCursor(Busy: Boolean);
+begin
+  try
+    if Busy then
+      Screen.Cursor := crHourGlass
+    else
+      Screen.Cursor := crDefault;
+  except
+    Busy := Busy;
+  end;
 end;
 
 {
@@ -2027,6 +2060,7 @@ Begin
   Count := 0;
   PnPout := TStringList.Create;
   Component := Iterator.FirstPCBObject;
+  SetStatus('Working, please wait... reading components');
 
   FlattenedDocument := GetFlatDoc(0);
 
@@ -2088,6 +2122,9 @@ Begin
         // PnPout.Add(ParseComponent(Board, Component, SelectedFields, SelectedGroupParameters, NoBOM));
       end;
     Component := Iterator.NextPCBObject;
+    if (Count mod 25) = 0 then
+      SetStatus('Working, please wait... reading components (' +
+        IntToStr(Count) + ')');
   end;
   Board.BoardIterator_Destroy(Iterator);
 
@@ -2097,6 +2134,7 @@ Begin
   Edges := '';
 
   // Board outline and board cutouts
+  SetStatus('Working, please wait... reading board outline');
   BoardShape := ParseBoardShape(Board);
   Edges := OutlineEdges;
 
@@ -2173,6 +2211,7 @@ Begin
 
   Count := 0;
 
+  SetStatus('Working, please wait... reading tracks and silkscreen');
   TracksF := '';
   TracksB := '';
   SilkscreenF := '';
@@ -2885,6 +2924,7 @@ begin
     // Generate HTML file
     tmp := 'var altiumbom = ' + PickAndPlaceOutputGeneric
       (FormatIndex < 2) + ';';
+    SetStatus('Working, please wait... writing HTML');
     GenerateHTML(tmp);
   end
   else if FormatIndex = 1 then
@@ -3291,7 +3331,16 @@ procedure TMainFrm.OKBtnClick(Sender: TObject);
 Begin
   if EntryPoint = epRunGUI then
   begin
-    GenerateIBOM(0);
+    // Show that the script is busy: wait cursor, disabled buttons, status
+    OKBtn.Enabled := False;
+    CancelBtn.Enabled := False;
+    SetBusyCursor(True);
+    SetStatus('Working, please wait...');
+    try
+      GenerateIBOM(0);
+    finally
+      SetBusyCursor(False);
+    end;
   end;
   ModalResult := mrOK;
 end;
