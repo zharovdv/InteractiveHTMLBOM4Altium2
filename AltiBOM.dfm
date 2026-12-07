@@ -1,7 +1,7 @@
 object MainFrm: TMainFrm
   Left = 0
   Top = 0
-  Caption = 'InteractiveHTMLBOM4Altium'
+  Caption = 'AltiBOM'
   ClientHeight = 416
   ClientWidth = 426
   Color = clBtnFace
