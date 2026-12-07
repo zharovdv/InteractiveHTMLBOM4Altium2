@@ -103,6 +103,32 @@ The JSON Generic format leaves not fitted parts out completely, as before.
 ## Customization
 The page is based on [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom). Its [customization guide](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Customization) applies: your own CSS, JavaScript, header and footer go in `web/user-file-examples` (`user.css`, `user.js`, `userheader.html`, `userfooter.html`).
 
+## Changelog
+
+Changes from the original script.
+
+**Added**
+- *Not mounted (DNP)* section at the bottom of the BOM for parts that are *Not Fitted* in the variant.
+- DNP parts are faded and crossed out on the board drawing, with a setting to turn the crosses off.
+- Notes column for notes on each part.
+- General notes window.
+- Export of all notes to a text file.
+- Board drawn as a filled shape from the board outline, with board cutouts shown as holes.
+- Zoom-to-fit button on each board view.
+- Double-clicking a BOM row locks the selection.
+- "Show group" button in the ref lookup.
+- *Open output when done* option in the dialog.
+- Progress text and a wait cursor in the dialog while generating.
+- End message with the output path, the variant used and the number of DNP parts.
+- Debug file when some not-fitted parts can't be matched to the PCB.
+
+**Changed**
+- Ref lookup now filters as you type.
+- Selected parts are highlighted in green instead of red.
+
+**Fixed**
+- Parts set to not fitted on a compiled sheet are now detected.
+
 ## License and credits
 
 MIT license, see `LICENSE`.
