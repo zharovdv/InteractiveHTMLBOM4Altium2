@@ -2285,7 +2285,7 @@ begin
   end;
 
   NeedDoc := ProjectGetDocumentByFileName(Project,
-    'InteractiveHTMLBOM4Altium2.pas');
+    'AltiBOM.pas');
 
   ProjName := ExtractFileName(Project.DM_ProjectFullPath);
 
@@ -2309,7 +2309,7 @@ begin
         continue;
 
       OtherDoc := ProjectGetDocumentByFileName(WS.DM_Projects(i),
-        'InteractiveHTMLBOM4Altium2.pas');
+        'AltiBOM.pas');
       if OtherDoc <> nil then
         Result := OtherDoc;
       break;
@@ -2317,7 +2317,7 @@ begin
     else
     begin
       if CompareText(ExtractFileName(WS.DM_Projects(i).DM_ProjectFullPath),
-        'InteractiveHTMLBOM4Altium2.PrjScr') <> 0 then
+        'AltiBOM.PrjScr') <> 0 then
         continue;
 
       if pos('AppData\Local\Temp', WS.DM_Projects(i).DM_ProjectFullPath) > 0
@@ -2325,7 +2325,7 @@ begin
         continue;
 
       OtherDoc := ProjectGetDocumentByFileName(WS.DM_Projects(i),
-        'InteractiveHTMLBOM4Altium2.pas');
+        'AltiBOM.pas');
       if OtherDoc <> nil then
         Result := OtherDoc;
       break;
@@ -2392,7 +2392,7 @@ begin
   if ErrorCode = -1 then
     Error := 'Please enter path without trailing slash';
   if ErrorCode = -2 then
-    Error := 'Cant find InteractiveHTMLBOM4Altium2.pas in project please add it or use absolute path';
+    Error := 'Cant find AltiBOM.pas in project please add it or use absolute path';
 
   if Error = '' then
   begin

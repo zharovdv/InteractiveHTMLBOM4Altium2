@@ -34,8 +34,8 @@ If you are a newcomer to Altium scripts, [please read the "how to" help page](ht
 
 ### OutJob
 1. Download the entire set of files on your computer or clone repository the way your prefer.
-2. Add InteractiveHTMLBOM4Altium2.pas to Project.
-3. In Output Job File add new Report Output, select InteractiveHTMLBOM4Altium2.pas in Script Output.
+2. Add AltiBOM.pas to Project.
+3. In Output Job File add new Report Output, select AltiBOM.pas in Script Output.
 4. Configure and generate content.
 
 ![GUI Screenshot](GUI_Example.png)
