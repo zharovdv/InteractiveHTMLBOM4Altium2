@@ -24,8 +24,6 @@ Parts that are *Not Fitted* in the current variant are not mixed in with the par
 - faded and **crossed out in red** on the board drawing (this can be turned off in the settings menu);
 - left out of the placed/sourced totals.
 
-This works both for parts set to not fitted one by one and for parts set to not fitted on a compiled sheet (the sheet tabs at the bottom of the schematic editor).
-
 ### Assembly notes
 - **Notes column:** click the Notes cell of a row and type, for example "fix silk on this" or "pads should be bigger". In grouped mode the note applies to every part in the row; switch to ungrouped mode to give parts in the same group different notes.
 - **General notes:** the notepad button in the top bar opens a window for notes about the whole board. It can be moved and resized.
@@ -85,8 +83,6 @@ Tip: add `AltiBOM.PrjScr` under **Preferences → Scripting System → Global Pr
 | Group parameters | Parameters that decide which parts are grouped in one row |
 | Open output when done | Opens the generated page in your browser when it is saved |
 
-While generating, the dialog shows what it is doing ("Working, please wait…"). Large boards can take a while.
-
 ### Output location
 The file is saved in the project's output folder (**Project → Project Options → Options → Output Path**, usually `Project Outputs for <project>`), named after the project. From an Output Job it goes to the output container's folder. When run from the dialog, a message at the end shows:
 - where the file was saved,
@@ -95,10 +91,6 @@ The file is saved in the project's output folder (**Project → Project Options 
 
 ### Variants
 AltiBOM uses the variant selected in the **Projects panel**. Choose the variant there before generating. The variant setting of an Output Job is not passed to the script.
-
-If some not fitted parts in the variant cannot be found on the PCB, the end message says so and a `<project>.altibom-debug.txt` file is saved next to the output, listing the variant entries and PCB parts.
-
-The JSON Generic format leaves not fitted parts out completely, as before.
 
 ## Customization
 The page is based on [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom). Its [customization guide](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Customization) applies: your own CSS, JavaScript, header and footer go in `web/user-file-examples` (`user.css`, `user.js`, `userheader.html`, `userfooter.html`).
